@@ -43,7 +43,7 @@ export function CTASection() {
               </a>
 
               <Link
-                href="/register"
+                href="/signup"
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 text-base font-semibold text-white bg-brand-900/60 hover:bg-brand-950/80 border border-white/30 rounded-xl backdrop-blur-sm shadow-md transition-all duration-200 group"
               >
                 Get Started

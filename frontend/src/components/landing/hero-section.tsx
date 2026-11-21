@@ -21,7 +21,7 @@ export function HeroSection() {
 
         {/* Primary Title */}
         <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-slate-900 dark:text-white mb-4 sm:mb-6">
-          Math<span className="text-[#0577D1]">X</span>
+          Math<span className="text-[#0577D1]"> X</span>
         </h1>
 
         {/* Subtitle */}
@@ -33,7 +33,7 @@ export function HeroSection() {
         {/* Description */}
         <p className="text-base sm:text-lg lg:text-xl text-slate-600 dark:text-slate-300 max-w-2xl mx-auto mb-10 leading-relaxed">
           An interactive mathematical workspace to calculate, solve, graph and
-          explore mathematical concepts — all in one place.
+          explore mathematical concepts together in one unified environment.
         </p>
 
         {/* CTA Buttons */}

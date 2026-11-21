@@ -1,18 +1,19 @@
 import { Metadata } from "next";
-import { ModulePlaceholder } from "@/components/module-placeholder";
+import { AuthLayout } from "@/components/auth/auth-layout";
+import { SignupForm } from "@/components/auth/signup-form";
 
 export const metadata: Metadata = {
   title: "Sign up — MathX",
-  description: "Create your MathX account.",
+  description: "Create your MathX account to compute, graph, and explore mathematics.",
 };
 
 export default function RegisterPage() {
   return (
-    <ModulePlaceholder
-      name="Create MathX Account"
-      badge="Join MathX"
-      description="Account registration, cloud persistence, and collaborative workspaces are currently in active preparation."
-      iconType="register"
-    />
+    <AuthLayout
+      title="Create Your MathX Account"
+      subtitle="Join MathX to compute, graph, and explore mathematics in a unified environment."
+    >
+      <SignupForm />
+    </AuthLayout>
   );
 }

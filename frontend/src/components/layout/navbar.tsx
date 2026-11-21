@@ -74,7 +74,7 @@ export function Navbar() {
           </Link>
 
           <Link
-            href="/register"
+            href="/signup"
             className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-[#0577D1] hover:bg-[#0465b5] active:bg-[#045293] rounded-lg shadow-sm shadow-brand-500/20 hover:shadow-brand-500/30 transition-all duration-150"
           >
             Sign up
@@ -124,7 +124,7 @@ export function Navbar() {
             </Link>
 
             <Link
-              href="/register"
+              href="/signup"
               onClick={closeMenu}
               className="w-full flex items-center justify-center gap-2 py-2.5 text-sm font-medium text-white bg-[#0577D1] hover:bg-[#0465b5] rounded-lg shadow-sm"
             >
