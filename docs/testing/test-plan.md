@@ -4,6 +4,8 @@
 
 Testing covers the frontend landing page, responsive layouts, theme switching, 3D WebGL visualizations, and module routes. Backend API and mathematical domain services will be covered as those components are implemented.
 
+Authentication checks require valid `frontend/.env.local` Supabase credentials and the profile migration applied in the target Supabase project. Verify signup with confirmation enabled and disabled, duplicate signup behavior, correct and incorrect login, navbar name/session updates, logout, confirmation callback, and own-profile-only RLS using two test users.
+
 ## Frontend Tooling & Verification Commands
 
 - **Type Check**:

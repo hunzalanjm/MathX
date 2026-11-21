@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Eye,
   EyeOff,
@@ -13,6 +14,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { GoogleButton } from "./google-button";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 interface SignupFormErrors {
   fullName?: string;
@@ -22,6 +24,7 @@ interface SignupFormErrors {
 }
 
 export function SignupForm() {
+  const router = useRouter();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -31,6 +34,7 @@ export function SignupForm() {
   const [errors, setErrors] = useState<SignupFormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitFeedback, setSubmitFeedback] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   // Compute password strength (0 to 4)
   const getPasswordStrength = (pwd: string) => {
@@ -93,23 +97,45 @@ export function SignupForm() {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitFeedback(null);
+    setSubmitError(null);
 
     if (!validate()) {
       return;
     }
 
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) {
+      setSubmitError("Supabase is not configured. Add the project URL and publishable/anon key to frontend/.env.local.");
+      return;
+    }
     setIsSubmitting(true);
-
-    // Simulate clean frontend submission feedback without fake auth or redirect
-    setTimeout(() => {
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+          data: { full_name: fullName.trim() },
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=/`,
+        },
+      });
+      if (error) throw error;
+      if (data.session) {
+        router.replace("/");
+        router.refresh();
+      } else {
+        setSubmitFeedback("Account created. Check your email for a confirmation link before logging in.");
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Unable to create your account. Please try again.";
+      setSubmitError(/already|registered|user exists/i.test(message)
+        ? "An account with this email may already exist. Try logging in instead."
+        : message);
+    } finally {
       setIsSubmitting(false);
-      setSubmitFeedback(
-        `Frontend Preview: Registration form validation succeeded for ${fullName.trim()} (${email.trim()}).`
-      );
-    }, 400);
+    }
   };
 
   return (
@@ -363,6 +389,7 @@ export function SignupForm() {
         </button>
 
         {/* Submission Feedback Banner */}
+        {submitError && <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">{submitError}</p>}
         {submitFeedback && (
           <div
             role="alert"
@@ -371,9 +398,6 @@ export function SignupForm() {
             <CheckCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0 mt-0.5" />
             <div className="space-y-1">
               <p className="font-semibold">{submitFeedback}</p>
-              <p className="text-[11px] text-emerald-700 dark:text-emerald-400">
-                Backend account registration, email verification, and database persistence are scheduled for the next development phase.
-              </p>
             </div>
           </div>
         )}

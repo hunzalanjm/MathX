@@ -2,11 +2,13 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Menu, X, ArrowRight } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Menu, X, ArrowRight, LogOut, UserRound } from "lucide-react";
 import { MathXLogo } from "./logo";
 import { ThemeToggle } from "./theme-toggle";
 import { cn } from "@/lib/utils";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import type { User } from "@supabase/supabase-js";
 
 const NAV_LINKS = [
   { label: "About", href: "/#about" },
@@ -20,7 +22,9 @@ const NAV_LINKS = [
 export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const pathname = usePathname();
+  const [user, setUser] = useState<User | null>(null);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const router = useRouter();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -30,6 +34,28 @@ export function Navbar() {
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
+
+  useEffect(() => {
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) return;
+    let mounted = true;
+    supabase.auth.getUser().then(({ data }) => { if (mounted) setUser(data.user); });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+    return () => { mounted = false; subscription.unsubscribe(); };
+  }, []);
+
+  const logout = async () => {
+    const supabase = getSupabaseBrowserClient();
+    if (supabase) await supabase.auth.signOut();
+    setUser(null);
+    setAccountMenuOpen(false);
+    setMobileMenuOpen(false);
+    router.replace("/");
+    router.refresh();
+  };
+  const displayName = user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email || "Account";
 
   // Close mobile menu on route change or navigation
   const closeMenu = () => setMobileMenuOpen(false);
@@ -66,7 +92,12 @@ export function Navbar() {
         <div className="hidden md:flex items-center gap-3">
           <ThemeToggle />
 
-          <Link
+          {user ? <div className="relative">
+            <button type="button" onClick={() => setAccountMenuOpen(!accountMenuOpen)} aria-expanded={accountMenuOpen} className="inline-flex max-w-56 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800">
+              <UserRound className="h-4 w-4 shrink-0 text-[#0577D1]" /><span className="truncate">{displayName}</span>
+            </button>
+            {accountMenuOpen && <div className="absolute right-0 mt-2 w-52 rounded-xl border border-slate-200 bg-white p-2 shadow-lg dark:border-slate-800 dark:bg-slate-900"><p className="truncate px-3 py-2 text-xs text-slate-500 dark:text-slate-400">{displayName}</p><button type="button" onClick={logout} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"><LogOut className="h-4 w-4" />Log out</button></div>}
+          </div> : <><Link
             href="/login"
             className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:text-[#0577D1] dark:hover:text-white transition-colors rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
           >
@@ -74,12 +105,12 @@ export function Navbar() {
           </Link>
 
           <Link
-            href="/signup"
+            href="/register"
             className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-[#0577D1] hover:bg-[#0465b5] active:bg-[#045293] rounded-lg shadow-sm shadow-brand-500/20 hover:shadow-brand-500/30 transition-all duration-150"
           >
             Sign up
             <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
+          </Link></>}
         </div>
 
         {/* Mobile Hamburger & Theme Toggle */}
@@ -115,6 +146,7 @@ export function Navbar() {
           </nav>
 
           <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-col gap-2">
+            {user ? <><p className="px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-200">{displayName}</p><button type="button" onClick={logout} className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 py-2.5 text-sm text-slate-700 dark:border-slate-800 dark:text-slate-200"><LogOut className="h-4 w-4" />Log out</button></> : <>
             <Link
               href="/login"
               onClick={closeMenu}
@@ -122,15 +154,14 @@ export function Navbar() {
             >
               Log in
             </Link>
-
             <Link
-              href="/signup"
+              href="/register"
               onClick={closeMenu}
               className="w-full flex items-center justify-center gap-2 py-2.5 text-sm font-medium text-white bg-[#0577D1] hover:bg-[#0465b5] rounded-lg shadow-sm"
             >
               Sign up
               <ArrowRight className="w-4 h-4" />
-            </Link>
+            </Link></>}
           </div>
         </div>
       )}

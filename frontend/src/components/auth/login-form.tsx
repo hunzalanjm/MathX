@@ -2,8 +2,10 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Eye, EyeOff, Mail, Lock, AlertCircle, CheckCircle, Info, HelpCircle } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Eye, EyeOff, Mail, Lock, AlertCircle, Info } from "lucide-react";
 import { GoogleButton } from "./google-button";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 interface FormErrors {
   email?: string;
@@ -11,13 +13,13 @@ interface FormErrors {
 }
 
 export function LoginForm() {
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitFeedback, setSubmitFeedback] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [forgotPasswordNotice, setForgotPasswordNotice] = useState(false);
 
   const validate = (): boolean => {
@@ -43,23 +45,30 @@ export function LoginForm() {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitFeedback(null);
+    setSubmitError(null);
 
     if (!validate()) {
       return;
     }
 
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) {
+      setSubmitError("Supabase is not configured. Add the project URL and publishable/anon key to frontend/.env.local.");
+      return;
+    }
     setIsSubmitting(true);
-
-    // Simulate clean frontend submission feedback without fake auth or redirect
-    setTimeout(() => {
+    try {
+      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      if (error) throw error;
+      router.replace("/");
+      router.refresh();
+    } catch {
+      setSubmitError("Unable to log in with those credentials. Check your email and password, and confirm your email if required.");
+    } finally {
       setIsSubmitting(false);
-      setSubmitFeedback(
-        `Frontend Preview: Form validation succeeded for ${email}. Backend authentication services will be connected in a future release.`
-      );
-    }, 400);
+    }
   };
 
   return (
@@ -201,19 +210,6 @@ export function LoginForm() {
           </div>
         )}
 
-        {/* Remember Me Checkbox */}
-        <div className="flex items-center pt-1">
-          <label className="flex items-center gap-2 cursor-pointer select-none text-xs text-slate-600 dark:text-slate-400">
-            <input
-              type="checkbox"
-              checked={rememberMe}
-              onChange={(e) => setRememberMe(e.target.checked)}
-              className="w-4 h-4 rounded border-slate-300 dark:border-slate-700 text-[#0577D1] focus:ring-[#0577D1] accent-[#0577D1]"
-            />
-            <span>Remember this device</span>
-          </label>
-        </div>
-
         {/* Submit Button */}
         <button
           type="submit"
@@ -228,27 +224,14 @@ export function LoginForm() {
         </button>
 
         {/* Submission Feedback Banner */}
-        {submitFeedback && (
-          <div
-            role="alert"
-            className="mt-4 p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs flex items-start gap-2.5 animate-in fade-in duration-200"
-          >
-            <CheckCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0 mt-0.5" />
-            <div className="space-y-1">
-              <p className="font-semibold">{submitFeedback}</p>
-              <p className="text-[11px] text-emerald-700 dark:text-emerald-400">
-                Authentication infrastructure, token generation, and account profiles are scheduled for the next development phase.
-              </p>
-            </div>
-          </div>
-        )}
+        {submitError && <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">{submitError}</p>}
       </form>
 
       {/* Switch to Signup Link */}
       <div className="pt-2 text-center text-xs text-slate-500 dark:text-slate-400">
         Don&apos;t have an account?{" "}
         <Link
-          href="/signup"
+          href="/register"
           className="font-semibold text-[#0577D1] dark:text-brand-400 hover:underline"
         >
           Sign up for MathX
