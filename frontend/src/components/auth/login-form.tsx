@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, Mail, Lock, AlertCircle, Info } from "lucide-react";
+import { Eye, EyeOff, Mail, Lock, AlertCircle } from "lucide-react";
 import { GoogleButton } from "./google-button";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
@@ -12,7 +12,7 @@ interface FormErrors {
   password?: string;
 }
 
-export function LoginForm() {
+export function LoginForm({ confirmationError = false }: { confirmationError?: boolean }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -20,7 +20,7 @@ export function LoginForm() {
   const [errors, setErrors] = useState<FormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [forgotPasswordNotice, setForgotPasswordNotice] = useState(false);
+  const submittingRef = useRef(false);
 
   const validate = (): boolean => {
     const newErrors: FormErrors = {};
@@ -47,6 +47,7 @@ export function LoginForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current) return;
     setSubmitError(null);
 
     if (!validate()) {
@@ -58,6 +59,7 @@ export function LoginForm() {
       setSubmitError("Supabase is not configured. Add the project URL and publishable/anon key to frontend/.env.local.");
       return;
     }
+    submittingRef.current = true;
     setIsSubmitting(true);
     try {
       const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
@@ -67,12 +69,14 @@ export function LoginForm() {
     } catch {
       setSubmitError("Unable to log in with those credentials. Check your email and password, and confirm your email if required.");
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   };
 
   return (
     <div className="space-y-6">
+      {confirmationError && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">That email confirmation link is invalid or expired. Request a fresh signup link or log in if your email is already confirmed.</p>}
       {/* Continue with Google */}
       <GoogleButton label="Continue with Google" />
 
@@ -137,13 +141,12 @@ export function LoginForm() {
             >
               Password
             </label>
-            <button
-              type="button"
-              onClick={() => setForgotPasswordNotice(!forgotPasswordNotice)}
+            <Link
+              href="/forgot-password"
               className="text-xs font-medium text-[#0577D1] dark:text-brand-400 hover:underline focus:outline-none"
             >
               Forgot password?
-            </button>
+            </Link>
           </div>
           <div className="relative">
             <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 dark:text-slate-500">
@@ -186,29 +189,6 @@ export function LoginForm() {
             </p>
           )}
         </div>
-
-        {/* Forgot password preview modal / notice */}
-        {forgotPasswordNotice && (
-          <div
-            role="status"
-            className="p-3 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 flex items-start justify-between gap-2"
-          >
-            <div className="flex items-start gap-2">
-              <Info className="w-4 h-4 text-[#0577D1] flex-shrink-0 mt-0.5" />
-              <span>
-                Password recovery is a frontend preview element. Secure email reset links will be activated in a subsequent milestone.
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setForgotPasswordNotice(false)}
-              className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-              aria-label="Dismiss notice"
-            >
-              ✕
-            </button>
-          </div>
-        )}
 
         {/* Submit Button */}
         <button

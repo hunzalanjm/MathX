@@ -23,7 +23,10 @@ export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [user, setUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [logoutError, setLogoutError] = useState<string | null>(null);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
@@ -37,25 +40,39 @@ export function Navbar() {
 
   useEffect(() => {
     const supabase = getSupabaseBrowserClient();
-    if (!supabase) return;
-    let mounted = true;
-    supabase.auth.getUser().then(({ data }) => { if (mounted) setUser(data.user); });
+    if (!supabase) {
+      setAuthLoading(false);
+      return;
+    }
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
+      setAuthLoading(false);
+      setLogoutError(null);
     });
-    return () => { mounted = false; subscription.unsubscribe(); };
+    return () => subscription.unsubscribe();
   }, []);
 
   const logout = async () => {
     const supabase = getSupabaseBrowserClient();
-    if (supabase) await supabase.auth.signOut();
-    setUser(null);
-    setAccountMenuOpen(false);
-    setMobileMenuOpen(false);
-    router.replace("/");
-    router.refresh();
+    if (!supabase || isLoggingOut) return;
+    setLogoutError(null);
+    setIsLoggingOut(true);
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      setUser(null);
+      setAccountMenuOpen(false);
+      setMobileMenuOpen(false);
+      router.replace("/");
+      router.refresh();
+    } catch {
+      setLogoutError("We couldn't log you out. Check your connection and try again.");
+    } finally {
+      setIsLoggingOut(false);
+    }
   };
   const displayName = user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email || "Account";
+  const displayEmail = user?.email || "";
 
   // Close mobile menu on route change or navigation
   const closeMenu = () => setMobileMenuOpen(false);
@@ -92,11 +109,11 @@ export function Navbar() {
         <div className="hidden md:flex items-center gap-3">
           <ThemeToggle />
 
-          {user ? <div className="relative">
+          {authLoading ? <span role="status" aria-label="Loading account" className="h-8 w-8 animate-pulse rounded-lg bg-slate-200 dark:bg-slate-800" /> : user ? <div className="relative">
             <button type="button" onClick={() => setAccountMenuOpen(!accountMenuOpen)} aria-expanded={accountMenuOpen} className="inline-flex max-w-56 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800">
               <UserRound className="h-4 w-4 shrink-0 text-[#0577D1]" /><span className="truncate">{displayName}</span>
             </button>
-            {accountMenuOpen && <div className="absolute right-0 mt-2 w-52 rounded-xl border border-slate-200 bg-white p-2 shadow-lg dark:border-slate-800 dark:bg-slate-900"><p className="truncate px-3 py-2 text-xs text-slate-500 dark:text-slate-400">{displayName}</p><button type="button" onClick={logout} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"><LogOut className="h-4 w-4" />Log out</button></div>}
+            {accountMenuOpen && <div className="absolute right-0 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-2 shadow-lg dark:border-slate-800 dark:bg-slate-900"><p className="truncate px-3 pt-2 text-sm font-medium text-slate-800 dark:text-slate-100">{displayName}</p><p className="truncate px-3 pb-2 pt-0.5 text-xs text-slate-500 dark:text-slate-400">{displayEmail}</p>{logoutError && <p role="alert" className="px-3 py-2 text-xs text-red-600 dark:text-red-400">{logoutError}</p>}<button type="button" disabled={isLoggingOut} onClick={logout} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-100 disabled:opacity-60 dark:text-slate-200 dark:hover:bg-slate-800"><LogOut className="h-4 w-4" />{isLoggingOut ? "Logging out…" : "Log out"}</button></div>}
           </div> : <><Link
             href="/login"
             className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:text-[#0577D1] dark:hover:text-white transition-colors rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
@@ -146,7 +163,7 @@ export function Navbar() {
           </nav>
 
           <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-col gap-2">
-            {user ? <><p className="px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-200">{displayName}</p><button type="button" onClick={logout} className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 py-2.5 text-sm text-slate-700 dark:border-slate-800 dark:text-slate-200"><LogOut className="h-4 w-4" />Log out</button></> : <>
+            {authLoading ? <p role="status" className="px-3 py-2 text-sm text-slate-500 dark:text-slate-400">Loading account…</p> : user ? <><p className="px-3 pt-2 text-sm font-medium text-slate-700 dark:text-slate-200">{displayName}</p><p className="truncate px-3 pb-2 text-xs text-slate-500 dark:text-slate-400">{displayEmail}</p>{logoutError && <p role="alert" className="px-3 pb-2 text-xs text-red-600 dark:text-red-400">{logoutError}</p>}<button type="button" disabled={isLoggingOut} onClick={logout} className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 py-2.5 text-sm text-slate-700 disabled:opacity-60 dark:border-slate-800 dark:text-slate-200"><LogOut className="h-4 w-4" />{isLoggingOut ? "Logging out…" : "Log out"}</button></> : <>
             <Link
               href="/login"
               onClick={closeMenu}

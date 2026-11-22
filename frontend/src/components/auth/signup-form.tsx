@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -35,6 +35,7 @@ export function SignupForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitFeedback, setSubmitFeedback] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const submittingRef = useRef(false);
 
   // Compute password strength (0 to 4)
   const getPasswordStrength = (pwd: string) => {
@@ -99,6 +100,7 @@ export function SignupForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current) return;
     setSubmitFeedback(null);
     setSubmitError(null);
 
@@ -111,6 +113,7 @@ export function SignupForm() {
       setSubmitError("Supabase is not configured. Add the project URL and publishable/anon key to frontend/.env.local.");
       return;
     }
+    submittingRef.current = true;
     setIsSubmitting(true);
     try {
       const { data, error } = await supabase.auth.signUp({
@@ -126,7 +129,7 @@ export function SignupForm() {
         router.replace("/");
         router.refresh();
       } else {
-        setSubmitFeedback("Account created. Check your email for a confirmation link before logging in.");
+        setSubmitFeedback("If this email can be registered, check your inbox for a confirmation link. If you already have an account, try logging in.");
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unable to create your account. Please try again.";
@@ -134,6 +137,7 @@ export function SignupForm() {
         ? "An account with this email may already exist. Try logging in instead."
         : message);
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   };
@@ -410,7 +414,7 @@ export function SignupForm() {
           href="/login"
           className="font-semibold text-[#0577D1] dark:text-brand-400 hover:underline"
         >
-          Sign in
+          Login
         </Link>
       </div>
     </div>

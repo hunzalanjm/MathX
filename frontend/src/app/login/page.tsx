@@ -7,13 +7,13 @@ export const metadata: Metadata = {
   description: "Sign in to access your interactive mathematical workspaces and calculations.",
 };
 
-export default function LoginPage() {
+export default function LoginPage({ searchParams }: { searchParams?: { error?: string } }) {
   return (
     <AuthLayout
       title="Welcome Back"
       subtitle="Sign in to access your interactive mathematical workspaces and calculations."
     >
-      <LoginForm />
+      <LoginForm confirmationError={searchParams?.error === "confirmation"} />
     </AuthLayout>
   );
 }
