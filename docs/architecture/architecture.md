@@ -18,4 +18,18 @@ FastAPI mounts versioned routes under `/api/v1`:
 
 `backend/app/services/math_engine.py` parses expressions with a restricted Python AST allowlist. It does not use Python `eval`; unsupported syntax and names are rejected. Numerical plotting uses NumPy samples with request bounds and sample counts constrained by the service. Trigonometric input supports degree and radian modes. Graph analysis and plotting are numerical where exact symbolic results are unavailable.
 
-The API allows the configured `FRONTEND_ORIGIN` for browser requests (default `http://localhost:3000`). Keep UI concerns in `frontend/` and expression evaluation, sampling, and API validation in `backend/`.
+## Algebra Solver
+
+The Math Solver UI is a single Algebra workspace at `/solver`; primary modes are linear, quadratic, polynomial (degree 3–8), and Algebra (simplify, factorize, expand, solve). The frontend reuses the shared API client and KaTeX already used by Calculator. No MathLive package was present in this project, so solver input follows Graphing's keyboard-friendly text input pattern.
+
+`POST /api/v1/solver/solve` accepts `{ mode, operation?, expression }`. The backend parses each side with the restricted expression parser from `math_engine.py`, uses SymPy for supported symbolic operations and roots, and validates mode/degree and single-variable constraints. Linear equations receive rearrangement steps generated from their actual coefficients; other supported root forms explicitly mark detailed intermediate steps unavailable. Equation roots are substituted into the original equation and their residuals checked. Factorization, expansion, and simplification have operation-specific symbolic consistency checks. Exact complex roots are supported; degree 5–8 can fall back to verified numeric roots if exact roots are incomplete. The equation parser currently supports the symbols in the existing MathX allowlist.
+
+## Volume Lab
+
+The dedicated `/volume-lab` workspace uses the existing Plotly dependency and theme conventions without changing Graphing. `POST /api/v1/volume-lab/calculate` accepts a solid (`sphere`, `cone`, or `ice_cream_cone`), coordinate method (`cartesian` or `spherical`), radius, and applicable height dimensions.
+
+`backend/app/services/volume_engine.py` evaluates iterated integrals with SymPy. Cartesian sphere/cone integrals use exact circular cross-section integrals derived from the displayed Cartesian bounds. Spherical integrals use the Jacobian `ρ² sin(φ)`; cone rays use `α = atan(r/h)` and the base-plane radial bound `ρ ≤ h/cos(φ)`. An ice-cream cone is defined as a right cone plus a spherical cap whose base radius matches the cone radius; the cap sphere radius is derived as `R=(r²+t²)/(2t)`. The cap is integrated in spherical coordinates centered at its sphere center and in Cartesian slices along its axis. Both coordinate-specific integrals are evaluated for every supported solid and compared symbolically. Each result is also compared with the independent sphere, cone, or cone-plus-spherical-cap formula before it is returned. Bounds are generated from the selected solid and dimensions and are inspectable in the UI; bound editing is not supported in this milestone.
+
+The API returns explicit bounds, integration steps, exact and approximate volume, verification details, and sampled boundary surfaces for Plotly. The visualization shows the dimension-matched boundary model, not a filled volume. The workspace pairs it with the returned region and bounds. Dimensions are positive and capped at 1000; interactive surfaces are sampled at bounded grid sizes.
+
+The API CORS middleware permits `FRONTEND_ORIGIN` (default `http://localhost:3000`) and the existing localhost:3002 origins. Set `FRONTEND_ORIGIN` to the frontend's origin when running on a different local port. Keep UI concerns in `frontend/` and expression evaluation, integration, sampling, and validation in `backend/`.

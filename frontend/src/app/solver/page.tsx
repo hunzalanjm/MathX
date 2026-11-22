@@ -1,18 +1,12 @@
 import { Metadata } from "next";
-import { ModulePlaceholder } from "@/components/module-placeholder";
+import "katex/dist/katex.min.css";
+import { SolverWorkspace } from "@/components/modules/solver-workspace";
 
 export const metadata: Metadata = {
   title: "Math Solver — MathX",
-  description: "Solve mathematical problems and explore supported solution steps and mathematical methods.",
+  description: "Solve linear, quadratic, and polynomial equations, and simplify, factor, or expand algebraic expressions.",
 };
 
 export default function SolverPage() {
-  return (
-    <ModulePlaceholder
-      name="Math Solver"
-      badge="Symbolic & Analytical Engine"
-      description="Solve algebraic, trigonometric, and calculus problems with transparent step-by-step mathematical reasoning and verified solutions."
-      iconType="solver"
-    />
-  );
+  return <SolverWorkspace />;
 }

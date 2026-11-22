@@ -19,6 +19,7 @@ interface ModuleData {
   icon: React.ComponentType<{ className?: string }>;
   href: string;
   features: string[];
+  beta?: boolean;
 }
 
 const MODULES: ModuleData[] = [
@@ -53,15 +54,16 @@ const MODULES: ModuleData[] = [
   {
     id: "solver",
     title: "Math Solver",
+    beta: true,
     badge: "Symbolic & Analytical",
     description:
       "Solve mathematical problems and explore supported solution steps and mathematical methods.",
     icon: Brain,
     href: "/solver",
     features: [
-      "Step-by-step algebraic breakdown",
-      "Calculus derivatives & integrals",
-      "Equation solving & factoring",
+      "Supported algebra solution steps",
+      "Linear, quadratic & polynomial equations",
+      "Simplify, expand & factor expressions",
     ],
   },
   {
@@ -69,13 +71,13 @@ const MODULES: ModuleData[] = [
     title: "Volume Lab",
     badge: "Geometry & Integration",
     description:
-      "Explore geometric volumes, integration, coordinate systems and 3D mathematical visualization.",
+      "Calculate sphere, cone, and spherical-cap volumes through triple integration and inspect their interactive 3D surfaces.",
     icon: Box,
     href: "/volume-lab",
     features: [
-      "Solids of revolution",
-      "Triple & surface integrals",
-      "Cylindrical & spherical coordinates",
+      "Spheres, cones & spherical caps",
+      "Cartesian & spherical integration",
+      "Interactive 3D surface models",
     ],
   },
 ];
@@ -122,8 +124,9 @@ export function ModulesSection() {
                     </span>
                   </div>
 
-                  <h3 className="text-xl font-bold text-slate-900 dark:text-white group-hover:text-[#0577D1] dark:group-hover:text-brand-400 transition-colors mb-2.5">
+                  <h3 className="flex flex-wrap items-center gap-2 text-xl font-bold text-slate-900 dark:text-white group-hover:text-[#0577D1] dark:group-hover:text-brand-400 transition-colors mb-2.5">
                     {module.title}
+                    {module.beta && <span className="rounded border border-amber-300/80 bg-amber-50 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">BETA</span>}
                   </h3>
 
                   <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-6">

@@ -16,6 +16,7 @@ interface PlotlyGraphProps {
 
 export default function PlotlyGraph({ graphs, mode, dark, resetRevision, xRange, yRange }: PlotlyGraphProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const plotGenerationRef = useRef(0);
   const is3d = mode === "3d";
   const axisColor = dark ? "#94a3b8" : "#64748b";
   const gridColor = dark ? "#263244" : "#e2e8f0";
@@ -70,17 +71,76 @@ export default function PlotlyGraph({ graphs, mode, dark, resetRevision, xRange,
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
+    const generation = ++plotGenerationRef.current;
+    let disposed = false;
+    let initialized = false;
+    let resizeFrame: number | null = null;
+    const initialRect = container.getBoundingClientRect();
+    let lastWidth = initialRect.width;
+    let lastHeight = initialRect.height;
+
     const config: Partial<Config> = {
       responsive: true,
       displaylogo: false,
       scrollZoom: true,
       modeBarButtonsToRemove: ["lasso2d", "select2d"],
     };
-    void Plotly.react(container, data, layout, config);
-    const observer = new ResizeObserver(() => { void Plotly.Plots.resize(container); });
-    observer.observe(container);
+
+    const isDisplayedPlot = () => {
+      if (disposed || generation !== plotGenerationRef.current || !container.isConnected ||
+          !container.classList.contains("js-plotly-plot")) return false;
+      const rect = container.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0 && container.getClientRects().length > 0;
+    };
+
+    const resizePlot = () => {
+      if (!initialized || !isDisplayedPlot()) return;
+      const rect = container.getBoundingClientRect();
+      if (Math.abs(rect.width - lastWidth) < 1 && Math.abs(rect.height - lastHeight) < 1) return;
+      lastWidth = rect.width;
+      lastHeight = rect.height;
+      if (resizeFrame !== null) return;
+
+      resizeFrame = requestAnimationFrame(() => {
+        resizeFrame = null;
+        if (!isDisplayedPlot()) return;
+        const currentRect = container.getBoundingClientRect();
+        if (currentRect.width <= 0 || currentRect.height <= 0) return;
+        lastWidth = currentRect.width;
+        lastHeight = currentRect.height;
+        try {
+          Plotly.Plots.resize(container);
+        } catch (error) {
+          if (!disposed && generation === plotGenerationRef.current) {
+            console.error("MathX graph resize failed.", error);
+          }
+        }
+      });
+    };
+
+    const observer = new ResizeObserver(() => resizePlot());
+    void Plotly.react(container, data, layout, config)
+      .then(() => {
+        if (generation !== plotGenerationRef.current) return;
+        if (disposed) {
+          Plotly.purge(container);
+          return;
+        }
+        initialized = container.classList.contains("js-plotly-plot");
+        if (!initialized) return;
+        observer.observe(container);
+      })
+      .catch((error: unknown) => {
+        if (!disposed && generation === plotGenerationRef.current) {
+          console.error("MathX graph rendering failed.", error);
+        }
+      });
+
     return () => {
+      disposed = true;
+      initialized = false;
       observer.disconnect();
+      if (resizeFrame !== null) cancelAnimationFrame(resizeFrame);
       Plotly.purge(container);
     };
   }, [data, layout]);

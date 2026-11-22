@@ -37,7 +37,7 @@ const FEATURES: Feature[] = [
     title: "Step-by-Step Solutions",
     tagline: "Analytical Methods",
     description:
-      "Break down complex algebraic equations, derivatives, and integrals into structured, transparent logical steps.",
+      "Solve supported linear, quadratic, and polynomial equations, then review valid algebra steps and verification.",
     icon: ListOrdered,
   },
   {

@@ -36,3 +36,22 @@ def test_graphing_rejects_invalid_bounds():
         "x_min": 5, "x_max": -5,
     })
     assert response.status_code == 422
+
+
+def test_solver_api():
+    response = client.post("/api/v1/solver/solve", json={"mode": "linear", "expression": "2x + 5 = 15"})
+    assert response.status_code == 200
+    assert response.json()["exact"] == "x = 5"
+    assert response.json()["verification"]["status"] == "passed"
+
+
+def test_volume_lab_api():
+    response = client.post("/api/v1/volume-lab/calculate", json={"solid": "sphere", "method": "spherical", "radius": 2})
+    assert response.status_code == 200
+    assert response.json()["exact"] == "32*pi/3"
+    assert response.json()["verification"]["checked"] is True
+
+
+def test_volume_lab_rejects_missing_cone_height():
+    response = client.post("/api/v1/volume-lab/calculate", json={"solid": "cone", "method": "cartesian", "radius": 2})
+    assert response.status_code == 422

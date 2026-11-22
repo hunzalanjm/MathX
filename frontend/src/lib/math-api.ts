@@ -35,6 +35,55 @@ export interface GraphResponse {
   };
 }
 
+export type SolverMode = "linear" | "quadratic" | "polynomial" | "algebra";
+export type AlgebraOperation = "simplify" | "factorize" | "expand" | "solve";
+
+export interface SolverStep {
+  label: string;
+  expression: string;
+  explanation: string;
+}
+
+export interface SolverResponse {
+  expression: string;
+  mode: SolverMode;
+  operation: AlgebraOperation | null;
+  variables: string[];
+  exact: string | null;
+  approximate: string | null;
+  latex: string;
+  result_latex: string;
+  roots: Array<{ exact: string | null; latex: string; approximate: string | null; multiplicity: number; verified: boolean }>;
+  status: string;
+  steps: SolverStep[];
+  steps_available: boolean;
+  verification: { checked: boolean; status: string; method: string };
+}
+
+export type VolumeSolid = "sphere" | "cone" | "ice_cream_cone";
+export type CoordinateMethod = "cartesian" | "spherical";
+
+export interface VolumeResponse {
+  solid: VolumeSolid;
+  method: CoordinateMethod;
+  dimensions: Record<string, number>;
+  region: string;
+  bounds: string[];
+  bounds_source: string;
+  integration_order: string;
+  volume_element: string;
+  jacobian: string;
+  integral_steps: string[];
+  integral_latex: string;
+  exact: string;
+  latex: string;
+  approximate: string;
+  formula: string;
+  verification: { checked: boolean; status: string; method: string; formula_exact: string };
+  coordinate_comparison: { checked: boolean; matches: boolean; cartesian_exact: string; spherical_exact: string; approximate: string; method: string };
+  visualization: { surfaces: Array<{ name: string; color: string; x: number[][]; y: number[][]; z: number[][] }>; is_surface_model: boolean };
+}
+
 const API_BASE = (process.env.NEXT_PUBLIC_MATHX_API_URL || "http://localhost:8000").replace(/\/$/, "");
 
 async function post<T>(path: string, payload: unknown, signal?: AbortSignal): Promise<T> {
@@ -81,4 +130,18 @@ export function plotEquations(
     sample_count: 241,
     surface_count: 41,
   }, signal);
+}
+
+export function solveAlgebra(mode: SolverMode, expression: string, operation?: AlgebraOperation) {
+  return post<SolverResponse>("/api/v1/solver/solve", { mode, expression, ...(operation ? { operation } : {}) });
+}
+
+export function calculateVolume(payload: {
+  solid: VolumeSolid;
+  method: CoordinateMethod;
+  radius: number;
+  height?: number;
+  cap_height?: number;
+}) {
+  return post<VolumeResponse>("/api/v1/volume-lab/calculate", payload);
 }
