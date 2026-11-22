@@ -1,1 +1,6 @@
-# Add backend dependencies when the framework and runtime requirements are selected.
+fastapi>=0.115,<1
+uvicorn>=0.30,<1
+sympy>=1.13,<2
+numpy>=2.0,<3
+pytest>=8,<9
+httpx>=0.27,<1

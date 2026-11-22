@@ -1,5 +1,5 @@
 import { Metadata } from "next";
-import { ModulePlaceholder } from "@/components/module-placeholder";
+import { GraphingWorkspace } from "@/components/modules/graphing-workspace";
 
 export const metadata: Metadata = {
   title: "Graphing Engine — MathX",
@@ -7,12 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function GraphingPage() {
-  return (
-    <ModulePlaceholder
-      name="Graphing Engine"
-      badge="2D & 3D Mathematical Visualization"
-      description="Explore mathematical equations, parametric curves, implicit plots and dynamic 3D surfaces through high-performance GPU-accelerated graphics."
-      iconType="graphing"
-    />
-  );
+  return <GraphingWorkspace />;
 }
