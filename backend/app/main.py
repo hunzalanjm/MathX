@@ -14,11 +14,13 @@ app = FastAPI(title="MathX API", version="0.2.0")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=list({
-        os.getenv("FRONTEND_ORIGIN", "http://localhost:3000").rstrip("/"),
+    allow_origins=[
+        "http://localhost:3000",
         "http://localhost:3002",
+        "http://127.0.0.1:3000",
         "http://127.0.0.1:3002",
-    }),
+        "https://math-x-iota.vercel.app",
+    ],
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
