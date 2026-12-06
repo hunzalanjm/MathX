@@ -7,6 +7,7 @@ import type { VolumeResponse } from "@/lib/math-api";
 
 export default function VolumePlot({ result, dark, resetRevision }: { result: VolumeResponse; dark: boolean; resetRevision: number }) {
   const container = useRef<HTMLDivElement>(null);
+  const generation = useRef(0);
   const axisColor = dark ? "#94a3b8" : "#64748b";
   const gridColor = dark ? "#263244" : "#e2e8f0";
   const background = dark ? "#0f1724" : "#ffffff";
@@ -14,6 +15,8 @@ export default function VolumePlot({ result, dark, resetRevision }: { result: Vo
   useEffect(() => {
     const node = container.current;
     if (!node) return;
+    const currentGeneration = ++generation.current;
+    let disposed = false;
     const data: Data[] = result.visualization.surfaces.map((surface) => ({
       type: "surface",
       name: surface.name,
@@ -62,11 +65,16 @@ export default function VolumePlot({ result, dark, resetRevision }: { result: Vo
       },
     };
     const config: Partial<Config> = { responsive: true, displaylogo: false, scrollZoom: true, modeBarButtonsToRemove: ["lasso2d", "select2d"] };
-    void Plotly.react(node, data, layout, config);
-    const observer = new ResizeObserver(() => { void Plotly.Plots.resize(node); });
-    observer.observe(node);
-    return () => { observer.disconnect(); Plotly.purge(node); };
+    const observer = new ResizeObserver(() => { if (!disposed) void Plotly.Plots.resize(node); });
+    void Plotly.react(node, data, layout, config).then(() => {
+      if (!disposed && generation.current === currentGeneration) observer.observe(node);
+    }).catch((error: unknown) => {
+      if (!disposed && generation.current === currentGeneration) console.error("MathX volume rendering failed.", error);
+    });
+    return () => { disposed = true; observer.disconnect(); };
   }, [axisColor, background, gridColor, resetRevision, result]);
+
+  useEffect(() => () => { if (container.current) Plotly.purge(container.current); }, []);
 
   return <div ref={container} className="h-[360px] w-full sm:h-[460px]" role="img" aria-label={`Interactive 3D surface model of ${result.solid.replaceAll("_", " ")}`} />;
 }

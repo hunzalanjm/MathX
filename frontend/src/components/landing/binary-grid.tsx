@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useTheme } from "@/components/theme-provider";
 
 interface BinaryGridProps {
@@ -20,6 +20,15 @@ export function BinaryGrid({ className }: BinaryGridProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const { theme } = useTheme();
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+
+  useEffect(() => {
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const updatePreference = () => setPrefersReducedMotion(preference.matches);
+    updatePreference();
+    preference.addEventListener("change", updatePreference);
+    return () => preference.removeEventListener("change", updatePreference);
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -27,9 +36,6 @@ export function BinaryGrid({ className }: BinaryGridProps) {
 
     const ctx = canvas.getContext("2d", { alpha: true });
     if (!ctx) return;
-
-    // Check reduced motion
-    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     let width = 0;
     let height = 0;
@@ -57,7 +63,7 @@ export function BinaryGrid({ className }: BinaryGridProps) {
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
 
-      ctx.scale(dpr, dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       cols = Math.ceil(width / cellSize);
       rows = Math.ceil(height / cellSize);
@@ -120,6 +126,7 @@ export function BinaryGrid({ className }: BinaryGridProps) {
           }
         }
       }
+      if (prefersReducedMotion) requestAnimationFrame(render);
     };
 
     const container: HTMLElement = containerRef.current || canvas;
@@ -259,7 +266,7 @@ export function BinaryGrid({ className }: BinaryGridProps) {
         }
       }
 
-      animationFrameId = requestAnimationFrame(render);
+      if (!prefersReducedMotion) animationFrameId = requestAnimationFrame(render);
     };
 
     animationFrameId = requestAnimationFrame(render);
@@ -271,7 +278,7 @@ export function BinaryGrid({ className }: BinaryGridProps) {
       container.removeEventListener("mouseleave", onMouseLeave);
       container.removeEventListener("click", onClick);
     };
-  }, [theme]);
+  }, [prefersReducedMotion, theme]);
 
   return (
     <div

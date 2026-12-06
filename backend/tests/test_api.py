@@ -45,6 +45,26 @@ def test_solver_api():
     assert response.json()["verification"]["status"] == "passed"
 
 
+def test_solver_api_accepts_a_multivariable_system():
+    response = client.post("/api/v1/solver/solve", json={
+        "mode": "algebra", "operation": "solve", "expression": "2x + 3y = 12\nx + y = 5",
+    })
+    assert response.status_code == 200
+    assert response.json()["exact"] == "x = 3, y = 2"
+    assert response.json()["verification"]["status"] == "passed"
+
+
+def test_cors_allows_configured_local_origin_and_rejects_unknown_origin():
+    allowed = client.options("/health", headers={
+        "Origin": "http://localhost:3000", "Access-Control-Request-Method": "GET",
+    })
+    denied = client.options("/health", headers={
+        "Origin": "https://not-configured.example", "Access-Control-Request-Method": "GET",
+    })
+    assert allowed.headers.get("access-control-allow-origin") == "http://localhost:3000"
+    assert "access-control-allow-origin" not in denied.headers
+
+
 def test_volume_lab_api():
     response = client.post("/api/v1/volume-lab/calculate", json={"solid": "sphere", "method": "spherical", "radius": 2})
     assert response.status_code == 200

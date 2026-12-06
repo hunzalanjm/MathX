@@ -79,8 +79,8 @@ export interface VolumeResponse {
   latex: string;
   approximate: string;
   formula: string;
-  verification: { checked: boolean; status: string; method: string; formula_exact: string };
-  coordinate_comparison: { checked: boolean; matches: boolean; cartesian_exact: string; spherical_exact: string; approximate: string; method: string };
+  verification: { checked: boolean; status: string; method: string; formula_exact: string; formula_latex: string };
+  coordinate_comparison: { checked: boolean; matches: boolean; cartesian_exact: string; spherical_exact: string; cartesian_latex: string; spherical_latex: string; approximate: string; method: string };
   visualization: { surfaces: Array<{ name: string; color: string; x: number[][]; y: number[][]; z: number[][] }>; is_surface_model: boolean };
 }
 

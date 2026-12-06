@@ -69,6 +69,12 @@ export default function PlotlyGraph({ graphs, mode, dark, resetRevision, xRange,
   }), [axisColor, background, graphs, gridColor, is3d, mode, resetRevision, xRange, yRange]);
 
   useEffect(() => {
+    return () => {
+      if (containerRef.current) Plotly.purge(containerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
     const generation = ++plotGenerationRef.current;
@@ -141,7 +147,6 @@ export default function PlotlyGraph({ graphs, mode, dark, resetRevision, xRange,
       initialized = false;
       observer.disconnect();
       if (resizeFrame !== null) cancelAnimationFrame(resizeFrame);
-      Plotly.purge(container);
     };
   }, [data, layout]);
 

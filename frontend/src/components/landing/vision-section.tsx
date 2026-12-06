@@ -2,11 +2,13 @@
 
 import React, { useState } from "react";
 import { Sparkles, Compass, Lightbulb, Zap } from "lucide-react";
+import { MathNotation } from "@/components/math-notation";
 
 const MATH_NODES = [
   {
     id: "euler",
     formula: "e^{i\\pi} + 1 = 0",
+    shortLabel: "Euler",
     name: "Euler's Identity",
     desc: "Unifying analysis, geometry, and arithmetic",
     x: 20,
@@ -15,6 +17,7 @@ const MATH_NODES = [
   {
     id: "gauss",
     formula: "\\int_{-\\infty}^{\\infty} e^{-x^2} dx = \\sqrt{\\pi}",
+    shortLabel: "Gaussian",
     name: "Gaussian Integral",
     desc: "Foundational normal distribution & calculus",
     x: 75,
@@ -23,6 +26,7 @@ const MATH_NODES = [
   {
     id: "golden",
     formula: "\\Phi = \\frac{1 + \\sqrt{5}}{2}",
+    shortLabel: "Golden ratio",
     name: "Golden Ratio",
     desc: "Symmetry, natural patterns & recursive growth",
     x: 82,
@@ -31,6 +35,7 @@ const MATH_NODES = [
   {
     id: "stokes",
     formula: "\\oint_{\\partial \\Sigma} \\mathbf{F} \\cdot d\\mathbf{r} = \\iint_{\\Sigma} (\\nabla \\times \\mathbf{F}) \\cdot d\\mathbf{S}",
+    shortLabel: "Stokes",
     name: "Stokes' Theorem",
     desc: "Boundary circulation and vector surface flux",
     x: 22,
@@ -85,8 +90,8 @@ export function VisionSection() {
               <div className="text-base font-bold text-slate-900 dark:text-white">
                 {currentNode.name}
               </div>
-              <div className="text-sm font-mono text-[#0577D1] dark:text-brand-300 my-1 py-1 px-2.5 bg-white dark:bg-slate-950 rounded-lg inline-block border border-brand-100 dark:border-slate-800">
-                {currentNode.formula}
+              <div className="my-2 max-w-full rounded-lg border border-brand-100 bg-white px-3 py-3 text-center text-[#0577D1] dark:border-slate-800 dark:bg-slate-950 dark:text-brand-300">
+                <MathNotation latex={currentNode.formula} display className="text-sm sm:text-base" />
               </div>
               <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
                 {currentNode.desc}
@@ -99,8 +104,8 @@ export function VisionSection() {
             <div className="relative w-full max-w-[460px] aspect-square rounded-3xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 shadow-xl p-6 flex items-center justify-center overflow-hidden group">
               {/* Radial background rings */}
               <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                <div className="w-[380px] h-[380px] rounded-full border border-dashed border-slate-300/60 dark:border-slate-700/60 animate-spin" style={{ animationDuration: "60s" }} />
-                <div className="w-[280px] h-[280px] rounded-full border border-slate-200 dark:border-slate-800 animate-spin" style={{ animationDuration: "40s", animationDirection: "reverse" }} />
+                <div className="w-[380px] h-[380px] rounded-full border border-dashed border-slate-300/60 dark:border-slate-700/60 animate-spin motion-reduce:animate-none" style={{ animationDuration: "60s" }} />
+                <div className="w-[280px] h-[280px] rounded-full border border-slate-200 dark:border-slate-800 animate-spin motion-reduce:animate-none" style={{ animationDuration: "40s", animationDirection: "reverse" }} />
                 <div className="w-[180px] h-[180px] rounded-full border border-brand-300/30 dark:border-brand-700/30" />
                 <div className="w-[80px] h-[80px] rounded-full bg-brand-50 dark:bg-brand-950/60 border border-brand-400/40" />
               </div>
@@ -169,7 +174,7 @@ export function VisionSection() {
                     }`}
                     title={node.name}
                   >
-                    {node.formula.split("=")[0]}
+                    {node.shortLabel}
                   </button>
                 );
               })}

@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import Link from "next/link";
-import katex from "katex";
+import { MathNotation } from "@/components/math-notation";
 import { ArrowLeft, Brain, Check, Copy, RotateCcw, Sparkles } from "lucide-react";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
@@ -28,14 +28,10 @@ const EXAMPLES: Record<SolverMode, Record<string, string[]>> = {
     simplify: ["2x + 3x", "(x^2 - 1)/(x - 1)", "sqrt(16) + 2"],
     factorize: ["x^2 - 5x + 6", "x^2 - 9", "x^3 - 8"],
     expand: ["(x + 2)^2", "(x + 3)(x - 4)", "(2x + 1)^3"],
-    solve: ["2x + 5 = 15", "x^2 - 5x + 6 = 0", "3x = 12"],
+    solve: ["2x + 5 = 15", "x^2 - 5x + 6 = 0", "2x + 3y = 12\nx + y = 5"],
     default: ["2x + 5 = 15"],
   },
 };
-
-function renderMath(latex: string) {
-  return katex.renderToString(latex || "", { throwOnError: false, output: "htmlAndMathml" });
-}
 
 export function SolverWorkspace() {
   const [mode, setMode] = useState<SolverMode>("linear");
@@ -50,7 +46,6 @@ export function SolverWorkspace() {
   const exampleKey = mode === "algebra" ? operation : "default";
   const examples = EXAMPLES[mode][exampleKey] ?? EXAMPLES[mode].default;
   const isExpressionOperation = mode === "algebra" && operation !== "solve";
-  const resultMath = useMemo(() => result ? renderMath(result.result_latex) : "", [result]);
 
   const chooseMode = (nextMode: SolverMode) => {
     setMode(nextMode);
@@ -150,11 +145,11 @@ export function SolverWorkspace() {
 
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
           <section className={panel}>
-            <div className="mb-4 flex items-center justify-between"><div><h2 className="font-bold text-slate-900 dark:text-white">{isExpressionOperation ? "Expression" : "Equation"}</h2><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Use ^ for powers and * for multiplication. Example suggestions are editable.</p></div><button type="button" onClick={clear} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Clear input"><RotateCcw className="h-4 w-4" /></button></div>
+            <div className="mb-4 flex items-center justify-between"><div><h2 className="font-bold text-slate-900 dark:text-white">{isExpressionOperation ? "Expression" : "Equation or system"}</h2><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Use ^ for powers and * for multiplication. In Algebra solve mode, enter one equation per line for a system.</p></div><button type="button" onClick={clear} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Clear input"><RotateCcw className="h-4 w-4" /></button></div>
             <form onSubmit={submit}>
               <label htmlFor="solver-expression" className="sr-only">Mathematical expression or equation</label>
               <textarea id="solver-expression" ref={inputRef} value={expression} onChange={(event) => { setExpression(event.target.value); setResult(null); setError(null); }} onKeyDown={handleKeyDown} placeholder={isExpressionOperation ? "e.g. (x + 2)^2" : "e.g. 2x + 5 = 15"} rows={3} maxLength={300} className="w-full resize-y rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 font-mono text-base text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#0577D1] focus:ring-2 focus:ring-[#0577D1]/15 dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
-              <div className="mt-3 flex flex-wrap gap-2">{["x", "^2", "^", "(", ")", "sqrt(", "pi", "+", "−", "="].map((key) => <button key={key} type="button" onClick={() => insert(key === "−" ? "-" : key)} className={`${button} min-w-10 border-slate-200 bg-white px-2 py-1.5 font-mono text-xs text-slate-600 hover:border-brand-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300`}>{key}</button>)}</div>
+              <div className="mt-3 flex flex-wrap gap-2">{["x", "y", "z", "X", "Y", "Z", "^2", "^", "(", ")", "sqrt(", "pi", "+", "−", "="].map((key) => <button key={key} type="button" onClick={() => insert(key === "−" ? "-" : key)} className={`${button} min-w-10 border-slate-200 bg-white px-2 py-1.5 font-mono text-xs text-slate-600 hover:border-brand-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300`}>{key}</button>)}</div>
               <div className="mt-4 flex flex-wrap items-center gap-3"><button type="submit" disabled={loading} className="rounded-xl bg-[#0577D1] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#0465b5] disabled:cursor-wait disabled:opacity-60">{loading ? "Working…" : isExpressionOperation ? "Calculate" : "Solve equation"}</button><span className="text-xs text-slate-500 dark:text-slate-400">Ctrl + Enter to submit</span></div>
             </form>
             {error && <div role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-300">{error}</div>}
@@ -167,8 +162,8 @@ export function SolverWorkspace() {
             {!result && !loading && <div className="flex min-h-[210px] flex-col items-center justify-center text-center"><Brain className="mb-3 h-9 w-9 text-slate-300 dark:text-slate-700" /><p className="text-sm text-slate-500 dark:text-slate-400">Enter a supported algebra problem to begin.</p></div>}
             {loading && <div className="flex min-h-[210px] items-center justify-center text-sm text-slate-500">Solving with the MathX algebra engine…</div>}
             {result && <div>
-              <div className="rounded-xl border border-brand-200 bg-brand-50/70 p-4 dark:border-brand-900 dark:bg-brand-950/30"><div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-brand-700 dark:text-brand-300"><Check className="h-4 w-4" />{result.status.replaceAll("_", " ")}</div><div className="overflow-x-auto text-xl text-slate-900 dark:text-white" dangerouslySetInnerHTML={{ __html: resultMath }} />{result.approximate && result.approximate !== result.exact && <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">Approximate: <span className="font-mono">{result.approximate}</span></p>}</div>
-              <div className="mt-4 grid gap-3 sm:grid-cols-2"><div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/70"><p className="text-[11px] font-semibold uppercase text-slate-500">Variables</p><p className="mt-1 font-mono text-sm text-slate-800 dark:text-slate-200">{result.variables.join(", ") || "None"}</p></div><div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/70"><p className="text-[11px] font-semibold uppercase text-slate-500">Verification</p><p className="mt-1 text-sm font-semibold text-emerald-700 dark:text-emerald-300">{result.verification.checked ? result.verification.status : "Not performed"}</p><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{result.verification.method}</p></div></div>
+              <div className="rounded-xl border border-brand-200 bg-brand-50/70 p-4 dark:border-brand-900 dark:bg-brand-950/30"><div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-brand-700 dark:text-brand-300"><Check className="h-4 w-4" />{result.status.replaceAll("_", " ")}</div><MathNotation latex={result.result_latex} display className="overflow-x-auto text-xl text-slate-900 dark:text-white" />{result.approximate && result.approximate !== result.exact && <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">Approximate: <span className="font-mono">{result.approximate}</span></p>}</div>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2"><div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/70"><p className="text-[11px] font-semibold uppercase text-slate-500">Variables</p><p className="mt-1 font-mono text-sm text-slate-800 dark:text-slate-200">{result.variables.join(", ") || "None"}</p></div><div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/70"><p className="text-[11px] font-semibold uppercase text-slate-500">Verification</p><p className={`mt-1 text-sm font-semibold ${result.verification.checked && result.verification.status === "passed" ? "text-emerald-700 dark:text-emerald-300" : "text-amber-700 dark:text-amber-300"}`}>{result.verification.checked ? result.verification.status : "Not performed"}</p><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{result.verification.method}</p></div></div>
               <div className="mt-5"><h3 className="mb-3 text-sm font-bold text-slate-900 dark:text-white">Solution steps</h3><ol className="space-y-3">{result.steps.map((step, index) => <li key={`${step.label}-${index}`} className="flex gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700 dark:bg-brand-950 dark:text-brand-300">{index + 1}</span><div><p className="text-sm font-semibold text-slate-800 dark:text-slate-200">{step.label}</p><p className="mt-0.5 break-words font-mono text-sm text-[#0577D1]">{step.expression}</p><p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">{step.explanation}</p></div></li>)}</ol>{!result.steps_available && <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500 dark:bg-slate-800 dark:text-slate-400">Detailed intermediate steps are unavailable for this equation form. The displayed roots and verification come from the solver.</p>}</div>
               {result.roots.length > 0 && <div className="mt-4 border-t border-slate-100 pt-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">{result.roots.map((root, index) => <span key={index} className="mr-3">Root {index + 1}{root.multiplicity > 1 ? ` · multiplicity ${root.multiplicity}` : ""}: {root.verified ? "verified" : "verification incomplete"}</span>)}</div>}
             </div>}

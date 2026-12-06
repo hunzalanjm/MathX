@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import * as THREE from "three";
 import { useTheme } from "@/components/theme-provider";
+import { MathNotation } from "@/components/math-notation";
 import { RotateCw, Maximize2, Sliders, Layers, Eye } from "lucide-react";
 
 type SurfaceType = "ripple" | "saddle" | "wave" | "sombrero";
@@ -408,8 +409,8 @@ export function Interactive3DGraph() {
       <div className="absolute top-4 left-4 right-4 flex items-center justify-between pointer-events-none">
         <div className="pointer-events-auto bg-white/90 dark:bg-slate-950/90 backdrop-blur-md px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-[#0577D1] animate-pulse" />
-          <span className="text-xs font-mono font-medium text-slate-800 dark:text-slate-200">
-            {currentFormula}
+            <span className="text-xs font-mono font-medium text-slate-800 dark:text-slate-200">
+            <MathNotation latex={currentFormula} />
           </span>
         </div>
 
@@ -425,7 +426,7 @@ export function Interactive3DGraph() {
             title={autoRotate ? "Pause auto-rotation" : "Enable auto-rotation"}
             aria-label="Toggle auto-rotation"
           >
-            <RotateCw className={`w-3.5 h-3.5 ${autoRotate ? "animate-spin" : ""}`} style={{ animationDuration: "8s" }} />
+            <RotateCw className={`w-3.5 h-3.5 motion-reduce:animate-none ${autoRotate ? "animate-spin" : ""}`} style={{ animationDuration: "8s" }} />
           </button>
 
           <button

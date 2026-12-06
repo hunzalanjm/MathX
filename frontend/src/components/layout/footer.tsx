@@ -22,7 +22,7 @@ const MODULE_LINKS = [
 ];
 
 const SOCIAL_LINKS = [
-  { name: "GitHub", icon: Github, href: "#", label: "GitHub (Coming Soon)" },
+  { name: "GitHub", icon: Github, href: "https://github.com/hunzalanjm", label: "GitHub" },
   { name: "Twitter", icon: Twitter, href: "#", label: "Twitter (Coming Soon)" },
   { name: "Discord", icon: Discord, href: "#", label: "Discord (Coming Soon)" },
   { name: "LinkedIn", icon: Linkedin, href: "#", label: "LinkedIn (Coming Soon)" },

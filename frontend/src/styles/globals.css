@@ -2,6 +2,19 @@
 @tailwind components;
 @tailwind utilities;
 
+.math-notation-display .katex-display {
+  margin: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.math-notation-inline .katex {
+  white-space: nowrap;
+}
+
 @layer base {
   :root {
     --background: 250 250 252;

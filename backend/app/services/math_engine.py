@@ -24,7 +24,7 @@ MAX_PLOT_SAMPLES = 401
 MAX_SURFACE_SAMPLES = 61
 MAX_PLOT_MAGNITUDE = 1e12
 
-_VARIABLE_NAMES = {"x", "y", "z", "t", "theta", "r"}
+_VARIABLE_NAMES = {"x", "y", "z", "t", "theta", "r", "X", "Y", "Z"}
 _PARAMETER_NAMES = {"a", "b", "c", "k", "m", "n", "p", "q"}
 _SYMBOLS = {
     name: sp.Symbol(name, real=True)

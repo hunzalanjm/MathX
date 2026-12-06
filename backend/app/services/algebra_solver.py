@@ -36,6 +36,87 @@ def _split_equation(expression: str) -> tuple[sp.Expr, sp.Expr]:
     return parse_expression(left), parse_expression(right)
 
 
+def _split_system(expression: str) -> list[tuple[sp.Expr, sp.Expr]]:
+    equations = [part.strip() for part in expression.replace("\r", "").replace("\n", ";").split(";") if part.strip()]
+    if not equations:
+        raise MathInputError("Enter at least one equation.")
+    return [_split_equation(equation) for equation in equations]
+
+
+def _solve_system(text: str, equations: list[tuple[sp.Expr, sp.Expr]]) -> dict[str, Any]:
+    variables = sorted(set().union(*(left.free_symbols | right.free_symbols for left, right in equations)), key=lambda symbol: symbol.name)
+    if not variables:
+        if all(sp.simplify(left - right) == 0 for left, right in equations):
+            status, exact, solutions = "infinite_solutions", "all values satisfy the system", [dict()]
+        else:
+            status, exact, solutions = "no_solution", "no solution", []
+    else:
+        reduced = [sp.expand(left - right) for left, right in equations]
+        linear = True
+        for equation in reduced:
+            try:
+                polynomial = sp.Poly(equation, *variables)
+                if polynomial.total_degree() > 1:
+                    linear = False
+                    break
+            except sp.PolynomialError:
+                linear = False
+                break
+
+        try:
+            if linear:
+                solution_set = sp.linsolve(reduced, variables)
+                if solution_set is sp.EmptySet:
+                    solutions = []
+                    status, exact = "no_solution", "no solution"
+                else:
+                    solutions = [dict(zip(variables, values)) for values in solution_set]
+                    has_parameters = any(value.free_symbols for solution in solutions for value in solution.values())
+                    status = "infinite_solutions" if has_parameters else "solved"
+                    exact = "infinitely many solutions" if has_parameters else None
+            else:
+                solutions = sp.solve([sp.Eq(left, right) for left, right in equations], variables, dict=True, check=True)
+                if not solutions:
+                    raise MathInputError("SymPy could not establish whether this nonlinear system has no solutions or an unsupported solution family.")
+                has_parameters = any(value.free_symbols for solution in solutions for value in solution.values())
+                status = "infinite_solutions" if has_parameters else "solved"
+                exact = "infinitely many solutions" if has_parameters else None
+        except (NotImplementedError, ValueError, TypeError, sp.PolynomialError) as error:
+            if isinstance(error, MathInputError):
+                raise
+            raise MathInputError("This system could not be solved within the supported symbolic limits.") from error
+
+    assignments: list[dict[sp.Symbol, sp.Expr]] = []
+    for solution in solutions:
+        assignments.append({key: value for key, value in solution.items()})
+
+    root_rows: list[dict[str, Any]] = []
+    for solution in assignments:
+        rendered = ", ".join(f"{symbol} = {sp.sstr(solution.get(symbol, symbol))}" for symbol in variables)
+        rendered_latex = r";\quad ".join(f"{sp.latex(symbol)} = {sp.latex(solution.get(symbol, symbol))}" for symbol in variables)
+        verified = all(sp.simplify((left - right).subs(solution)) == 0 for left, right in equations)
+        root_rows.append({"exact": rendered or "all values", "latex": rendered_latex or r"\text{all values}", "approximate": None, "multiplicity": 1, "verified": bool(verified)})
+
+    if status == "solved":
+        exact = "; ".join(root["exact"] for root in root_rows)
+    elif status == "infinite_solutions" and root_rows:
+        exact = "; ".join(root["exact"] for root in root_rows)
+    variables_text = [symbol.name for symbol in variables]
+    result_latex = (r"\begin{aligned}" + r"\\".join(root["latex"] for root in root_rows) + r"\end{aligned}") if root_rows else r"\text{no solution}"
+    checked = all(root["verified"] for root in root_rows) if root_rows else status == "no_solution"
+    steps = [
+        {"label": "System", "expression": "\n".join(text.splitlines()) if "\n" in text else text.replace(";", "\n"), "explanation": "Parsed each equation with the restricted MathX expression grammar."},
+        {"label": "Solve", "expression": exact or "; ".join(root["exact"] for root in root_rows), "explanation": "Solved as a system; symbolic substitution was used to check each returned solution."},
+    ]
+    return {
+        "expression": text, "mode": "algebra", "operation": "solve", "variables": variables_text,
+        "exact": exact, "approximate": None, "latex": r";\quad ".join(f"{sp.latex(left)}={sp.latex(right)}" for left, right in equations),
+        "result_latex": result_latex, "roots": root_rows, "status": status, "steps": steps,
+        "steps_available": False,
+        "verification": {"checked": checked, "status": "passed" if checked else "incomplete", "method": "Substituted each returned symbolic assignment into every equation." if root_rows else "The linear system was reduced to an inconsistent row."},
+    }
+
+
 def _variable_for(expression: sp.Expr) -> sp.Symbol:
     symbols = sorted(expression.free_symbols, key=lambda symbol: symbol.name)
     if len(symbols) != 1:
@@ -184,8 +265,13 @@ def solve_algebra(mode: SolverMode, operation: AlgebraOperation | None, expressi
 
     selected_operation: AlgebraOperation = operation or "solve"
     if selected_operation == "solve":
+        if mode == "algebra" and (";" in text or "\n" in text or "\r" in text):
+            return _solve_system(text, _split_system(text))
         left, right = _split_equation(text)
         reduced = sp.expand(left - right)
+        variables = sorted(reduced.free_symbols, key=lambda symbol: symbol.name)
+        if mode == "algebra" and len(variables) > 1:
+            return _solve_system(text, [(left, right)])
         variable = _variable_for(reduced) if reduced.free_symbols else None
         result = _solve_equation(text, left, right, "algebra" if mode == "algebra" else mode)
         variables = sorted({symbol.name for symbol in (left.free_symbols | right.free_symbols)})

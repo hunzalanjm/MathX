@@ -77,6 +77,7 @@ export function GraphingWorkspace() {
   const [cameraRevision, setCameraRevision] = useState(0);
   const [suggestionIndex, setSuggestionIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const requestGenerationRef = useRef(0);
   const apiGraphs = response?.graphs ?? [];
   const visibleGraphs = apiGraphs.filter((graph) => equations.find((equation) => equation.id === graph.id)?.visible && !graph.error);
   const activeParameters = Array.from(new Set(apiGraphs.flatMap((graph) => graph.parameters ?? []))).sort();
@@ -99,6 +100,7 @@ export function GraphingWorkspace() {
       return;
     }
     const controller = new AbortController();
+    const requestGeneration = ++requestGenerationRef.current;
     const validEquations = equations.filter((equation) => equation.expression.trim());
     if (!validEquations.length) {
       setResponse(null);
@@ -114,15 +116,20 @@ export function GraphingWorkspace() {
         y_min: Number(domain.yMin), y_max: Number(domain.yMax),
         angle_mode: angleMode, parameters,
       }, controller.signal).then((result) => {
-        setResponse(result);
+        if (requestGeneration === requestGenerationRef.current) setResponse(result);
       }).catch((plotError) => {
+        if (requestGeneration !== requestGenerationRef.current) return;
         if (plotError instanceof DOMException && plotError.name === "AbortError") return;
         setError(plotError instanceof Error ? plotError.message : "The graph could not be updated.");
       }).finally(() => {
-        if (!controller.signal.aborted) setIsLoading(false);
+        if (!controller.signal.aborted && requestGeneration === requestGenerationRef.current) setIsLoading(false);
       });
     }, 250);
-    return () => { window.clearTimeout(timer); controller.abort(); };
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+      if (requestGeneration === requestGenerationRef.current) requestGenerationRef.current += 1;
+    };
   }, [angleMode, domain, equations, parameters]);
 
   const addEquation = (expression: string) => {
@@ -141,13 +148,8 @@ export function GraphingWorkspace() {
   };
 
   const selectSuggestion = (expression: string) => {
-    setDraft(expression);
+    addEquation(expression);
     setSuggestionIndex(0);
-    requestAnimationFrame(() => {
-      const input = inputRef.current;
-      input?.focus();
-      input?.setSelectionRange(expression.length, expression.length);
-    });
   };
 
   const insertShortcut = (shortcut: string) => {
